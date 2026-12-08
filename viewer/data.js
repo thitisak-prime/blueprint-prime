@@ -1,6 +1,6 @@
 // สร้างโดย scripts/build.mjs ห้ามแก้ไฟล์นี้เอง
 window.BLUEPRINT = {
-  "builtAt": "2026-12-08T06:24:34.294Z",
+  "builtAt": "2026-12-08T06:33:19.956Z",
   "features": [
     {
       "id": "packing",
