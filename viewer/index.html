@@ -169,7 +169,7 @@ side.addEventListener("click",e=>{const b=e.target.closest(".caret");if(b){close
 const rows=(list,showFeat)=>list.length?`<div class="list">${list.map(p=>`<a class="row" href="${href(p.f,p)}"><i class="dot ${esc(p.status)}"></i><b>${esc(p.title)}</b>${showFeat?`<span class="feat">${esc(p.f.name)}</span>`:"<span></span>"}<span class="sum">${esc(first(p))}</span><span class="meta"><span>${ST[p.status]}</span><span>${SIDE[p.side]}</span>${p.date?`<span>${esc(p.date)}</span>`:""}${p.repos.length?`<span>${esc(p.repos.join(", "))}</span>`:""}</span></a>`).join("")}</div>`:`<div class="empty">ไม่มีเรื่องที่ตรงเงื่อนไข</div>`;
 const stats=list=>`<div class="stats"><span>${list.length} เรื่อง</span>${Object.entries(ST).map(([k,t])=>`<span><i class="dot ${k}" style="display:inline-block;margin-right:6px"></i>${t} ${list.filter(p=>p.status===k).length}</span>`).join("")}</div>`;
 const fm=`<div class="filters-m" id="fm"></div>`;
-const foot=`<p class="foot">ข้อมูลสร้างเมื่อ ${D.builtAt?esc(new Date(D.builtAt).toLocaleString("th-TH")):"-"} · เพิ่มเรื่องใหม่: สร้างไฟล์ใน <code>features/&lt;feature&gt;/problems/</code> ตามแม่แบบ <code>templates/problem.md</code> แล้วเปิด PR · <a href="${REPO}" target="_blank" rel="noopener">GitHub</a></p>`;
+const foot=`<p class="foot">ข้อมูลสร้างเมื่อ ${D.builtAt?esc(new Date(D.builtAt).toLocaleString("th-TH")):"-"} · เพิ่มหรือแก้เรื่อง: พิมพ์ <code>/prime:case</code> ใน Claude Code แล้วเล่าปัญหา หรือกด "แก้ไขเรื่องนี้" ในหน้าเรื่อง · <a href="${REPO}" target="_blank" rel="noopener">GitHub</a></p>`;
 
 const renderMain=()=>{
  if(!F.length){main.innerHTML=`<div class="empty">ยังไม่มีข้อมูล ให้รัน <code>node scripts/build.mjs</code> แล้วรีเฟรช</div>`;return}

@@ -62,3 +62,7 @@ node scripts/build.mjs
 1. Vercel → Add New Project → เลือก repo `blueprint-prime` (Framework Preset: Other)
 2. ไม่ต้องตั้งค่าเพิ่ม `vercel.json` กำหนดให้แล้ว: รัน `node scripts/build.mjs --dist` แล้วเผยแพร่โฟลเดอร์ `dist/`
 3. push เข้า `main` เมื่อไหร่ Vercel สร้างหน้าใหม่ให้เอง
+
+## เพิ่มหรือแก้เรื่อง
+- ใน Claude Code ที่ติดตั้งปลั๊กอิน prime: `/prime:case <เล่าปัญหา>` หรือ `/prime:case <ลิงก์หน้าเรื่อง> <สิ่งที่จะแก้>` AI เขียนไฟล์ตามแม่แบบ ให้ดูร่าง แล้วส่งขึ้น GitHub ให้เอง ใส่ `pr` ถ้าอยากให้คนตรวจก่อน
+- แก้เล็กน้อย: กด "แก้ไขเรื่องนี้" ในหน้าเรื่อง แล้ว Commit บน GitHub ได้เลย
