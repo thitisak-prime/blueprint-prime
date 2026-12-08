@@ -158,9 +158,9 @@ const first=p=>(p.sections[ORDER.find(k=>p.sections[k])]||"").split("\n")[0];
 
 const renderSide=()=>{
  const hits=ALL.filter(match);
- side.innerHTML=`<a class="nav-all" href="#" aria-current="${!view.f}">${filtering()?"ผลการค้นหา":"ทุกเรื่อง ล่าสุดก่อน"}<span class="n">${hits.length}</span></a>`+
+ side.innerHTML=`<a class="nav-all" href="#all" aria-current="${!!view.list||(!view.f&&filtering())}">${filtering()?"ผลการค้นหา":"ทุกเรื่อง ล่าสุดก่อน"}<span class="n">${hits.length}</span></a>`+
  F.map(f=>{const list=f.problems.filter(match);if(filtering()&&!list.length)return "";const shut=closed.has(f.id)&&!filtering();
-  return `<div class="sg"><div class="sg-h"><a href="${href(f)}" aria-current="${view.f===f&&!view.p}">${esc(f.name)}<span class="n">${list.length}</span></a><button class="caret" data-id="${esc(f.id)}" aria-expanded="${!shut}" aria-label="ย่อ/ขยาย ${esc(f.name)}">▾</button></div>`+
+  return `<div class="sg"><div class="sg-h"><a href="${href(f)}" aria-current="${view.f===f}">${esc(f.name)}<span class="n">${list.length}</span></a><button class="caret" data-id="${esc(f.id)}" aria-expanded="${!shut}" aria-label="ย่อ/ขยาย ${esc(f.name)}">▾</button></div>`+
   (list.length?`<ul${shut?" hidden":""}>${list.map(p=>`<li><a class="si" href="${href(f,p)}" aria-current="${view.p===p}" title="${esc(p.title)}"><i class="dot ${esc(p.status)}"></i><span>${esc(p.title)}</span></a></li>`).join("")}</ul>`:`<div class="none">ยังไม่มีเรื่อง</div>`)+`</div>`}).join("")||`<div class="none">ไม่มีเรื่องที่ตรงเงื่อนไข</div>`;
  side.querySelector('[aria-current="true"]:not(.nav-all)')?.scrollIntoView({block:"nearest"});
 };
@@ -177,7 +177,7 @@ const renderMain=()=>{
  if(p){
   const list=f.problems.filter(match),pool=list.includes(p)?list:f.problems,i=pool.indexOf(p),prev=pool[i-1],next=pool[i+1];
   const keys=[...ORDER.filter(k=>p.sections[k]),...Object.keys(p.sections).filter(k=>!ORDER.includes(k)&&p.sections[k])];
-  main.innerHTML=`<div class="crumb"><span><a href="#">ทุกเรื่อง</a> / <a href="${href(f)}">${esc(f.name)}</a></span><span class="pager">${prev?`<a href="${href(f,prev)}" title="${esc(prev.title)}">← ก่อนหน้า</a>`:`<span>← ก่อนหน้า</span>`}${next?`<a href="${href(f,next)}" title="${esc(next.title)}">ถัดไป →</a>`:`<span>ถัดไป →</span>`}</span></div>
+  main.innerHTML=`<div class="crumb"><span><a href="#all">ทุกเรื่อง</a> / ${esc(f.name)}${f.module?` · ${esc(f.module)}`:""}</span><span class="pager">${prev?`<a href="${href(f,prev)}" title="${esc(prev.title)}">← ก่อนหน้า</a>`:`<span>← ก่อนหน้า</span>`}${next?`<a href="${href(f,next)}" title="${esc(next.title)}">ถัดไป →</a>`:`<span>ถัดไป →</span>`}</span></div>
   <div class="detail"><article class="box"><div class="tags"><span class="tag ${esc(p.status)}">${ST[p.status]}</span><span class="tag">${SIDE[p.side]}</span>${p.date?`<span class="tag">${esc(p.date)}</span>`:""}${p.repos.map(r=>`<span class="tag">${esc(r)}</span>`).join("")}</div><h1>${esc(p.title)}</h1>
   <dl>${keys.map(k=>`<div><dt>${esc(k)}</dt><dd>${esc(p.sections[k])}</dd></div>`).join("")}</dl>
   <div class="files">${p.files.length?`<div>ไฟล์: ${p.files.map(x=>`<code>${esc(x)}</code>`).join(" ")}</div>`:""}<div>ที่มา: <code>${esc(p.path)}</code> · <a href="${REPO}/edit/main/${esc(p.path)}" target="_blank" rel="noopener">แก้ไขเรื่องนี้</a></div></div></article>
@@ -192,9 +192,16 @@ const renderMain=()=>{
  paintChips();
 };
 const render=()=>{renderSide();renderMain()};
-const route=()=>{const [a,b]=location.hash.slice(1).split("/").map(decodeURIComponent);const f=F.find(x=>x.id===a);view={f,p:f&&f.problems.find(x=>x.id===b)};render();scrollTo(0,0)};
+// กดแล้วเจอเนื้อหาเลย: feature → เรื่องล่าสุดของ feature นั้น · หน้าแรก → เรื่องล่าสุดทั้งหมด · #all → รายการทั้งหมด
+const route=()=>{const [a,b]=location.hash.slice(1).split("/").map(decodeURIComponent);
+ if(a==="all"){view={list:true}}
+ else{const f=F.find(x=>x.id===a);let p=f&&f.problems.find(x=>x.id===b);
+  if(f&&!p)p=f.problems.find(match)||f.problems[0];
+  if(!f&&!filtering())p=ALL.find(match)||ALL[0];
+  view={f:p?p.f:f,p}}
+ render();scrollTo(0,0)};
 
-q.addEventListener("input",()=>{if(view.p)view={};render()});
+q.addEventListener("input",()=>{view=filtering()?{list:true}:view;render()});
 addEventListener("keydown",e=>{if(e.key==="/"&&document.activeElement!==q){e.preventDefault();q.focus()}else if(e.key==="Escape"){if(document.activeElement===q&&q.value){q.value="";render()}navOpen(false)}
  else if(view.p&&document.activeElement===document.body&&(e.key==="ArrowLeft"||e.key==="ArrowRight")){const a=main.querySelector(`.pager a:${e.key==="ArrowLeft"?"first-child":"last-child"}`);if(a&&a.textContent.includes(e.key==="ArrowLeft"?"ก่อน":"ถัด"))location.hash=a.getAttribute("href")}});
 const navOpen=o=>{document.body.classList.toggle("nav-open",o);$("scrim").hidden=!o;$("menuBtn").setAttribute("aria-expanded",o)};
