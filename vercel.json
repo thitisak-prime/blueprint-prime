@@ -1,0 +1,5 @@
+{
+  "buildCommand": "node scripts/build.mjs --dist",
+  "outputDirectory": "dist",
+  "redirects": [{ "source": "/", "destination": "/viewer/", "permanent": false }]
+}

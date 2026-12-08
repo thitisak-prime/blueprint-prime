@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prime Blueprint</title>
+<meta name="description" content="บอร์ดรวมปัญหาลูกค้าแยกตาม feature ของระบบ WMS: ฝั่งซ้ายเป็นการ์ด feature ฝั่งขวาเป็น spec ปัญหาแต่ละเรื่องพร้อม wireframe หน้าจอที่เกิดปัญหา มีเส้นประโยงจาก feature ไปยังปัญหา คล้ายกระดานโน้ตปักหมุด ค้นหาและกรองตามหน้าบ้าน หลังบ้าน หรือข้ามฝั่งได้ ใช้เป็นต้นแบบหน้าแสดงผลของ repo blueprint">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool, calm and tidy, styled after the person's pinned-notes reference
+   IDEA a corkboard of pinned note cards: features on the left, problem specs on the right, dashed string between
+   PICTURE the board itself; each problem card carries a small grey wireframe of the screen with the faulty spot marked
+   COLOUR ruled pale-grey paper, pastel card tints (peach, periwinkle, lilac), pins in orange, cobalt, violet
+   TYPE Unbounded for the title, IBM Plex Sans Thai for everything else
+   LAYOUT laptop: title strip, then 1/3 features + 2/3 problems with connectors; phone: features as a scroll row, problems stacked */
+:root{color-scheme:light dark;--bg:light-dark(#efefed,#141417);--paper:light-dark(#f7f7f5,#1b1b1f);--rule:light-dark(#e2e2df,#26262b);--card:light-dark(#ffffff,#222227);--ink:light-dark(#1c1c1f,#ededf0);--soft:light-dark(#5b5b63,#a6a6b0);--line:light-dark(#d6d6d2,#34343b);--peach:light-dark(#ffeadf,#3a2820);--peri:light-dark(#e4e9ff,#212842);--lilac:light-dark(#f1e4ff,#2f2140);--orange:#ff5a1f;--cobalt:#3456ff;--violet:#7a45ff;--wf:light-dark(#d9d9d6,#3b3b42);--wf2:light-dark(#ececea,#2b2b31)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding:28px max(4vw,16px) 18px;display:flex;flex-wrap:wrap;gap:16px 28px;align-items:end;justify-content:space-between;max-width:1320px;margin:0 auto}
+.top h1{font:700 clamp(30px,4vw,46px)/1.05 Unbounded,"IBM Plex Sans Thai",sans-serif;letter-spacing:-.02em;margin:0;color:var(--ink)}
+.top p{margin:6px 0 0;color:var(--soft);max-width:60ch}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.tools input{height:44px;width:min(320px,100%);padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:16px}
+.tools input:focus-visible,.chip:focus-visible,.feat:focus-visible{outline:2px solid var(--cobalt);outline-offset:2px}
+.chip{height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:14px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sample{font-size:13px;color:var(--soft);margin:0}
+</style>
+<header class="top">
+  <div>
+    <h1>Prime Blueprint</h1>
+    <p>ปัญหาที่ลูกค้าเคยเจอ แยกตาม feature พร้อมสาเหตุ วิธีแก้ และหน้าจอที่เกิดปัญหา</p>
+  </div>
+  <div class="tools">
+    <input id="q" type="search" placeholder="ค้นหาอาการ สาเหตุ หรือชื่อไฟล์" aria-label="ค้นหา">
+    <div role="group" aria-label="กรองตามฝั่ง" style="display:flex;gap:6px;flex-wrap:wrap">
+      <button class="chip" data-side="all" aria-pressed="true">ทั้งหมด</button>
+      <button class="chip" data-side="fe" aria-pressed="false">หน้าบ้าน</button>
+      <button class="chip" data-side="be" aria-pressed="false">หลังบ้าน</button>
+      <button class="chip" data-side="x" aria-pressed="false">ข้ามฝั่ง</button>
+    </div>
+  </div>
+</header>
+
+<style>
+.board{position:relative;max-width:1320px;margin:0 auto 32px;padding:32px max(3vw,16px) 40px;background:var(--paper);background-image:repeating-linear-gradient(to bottom,transparent 0 47px,var(--rule) 47px 48px);border-radius:28px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:28px 72px}
+#wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#wires path{fill:none;stroke:var(--soft);stroke-width:1.4;stroke-dasharray:6 6;opacity:.7}
+.colh{font-weight:600;font-size:14px;color:var(--soft);margin:0 0 12px}
+.feats{display:flex;flex-direction:column;gap:22px;position:relative}
+.feat{position:relative;text-align:left;border:0;cursor:pointer;background:var(--card);border-radius:22px;padding:14px;box-shadow:0 1px 0 var(--line),0 10px 24px -18px rgba(0,0,0,.35);transition:transform .2s}
+.feat .in{border-radius:14px;padding:16px 16px 14px;background:var(--t);border:1px solid color-mix(in srgb,var(--p) 25%,transparent)}
+.feat:nth-child(odd){transform:rotate(-1.2deg)}.feat:nth-child(even){transform:rotate(1deg)}
+.feat[aria-current=true]{transform:rotate(0) scale(1.02);box-shadow:0 0 0 2px var(--p),0 14px 30px -16px rgba(0,0,0,.4)}
+.pin{position:absolute;top:-9px;left:50%;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff8 0 18%,var(--p) 20% 100%);box-shadow:0 4px 8px -2px color-mix(in srgb,var(--p) 60%,transparent)}
+.feat h3{margin:0;font-size:20px;line-height:1.25}
+.feat .mod{font-size:13px;color:var(--soft)}
+.feat p{margin:6px 0 10px;font-size:14px;color:var(--soft)}
+.cnt{display:flex;gap:8px;flex-wrap:wrap;font-size:13px}
+.cnt span{background:var(--card);border-radius:999px;padding:2px 10px;white-space:nowrap}
+</style>
+<main class="board" id="board">
+  <svg id="wires" aria-hidden="true"></svg>
+  <section aria-label="Features">
+    <p class="colh">Features</p>
+    <div class="feats" id="feats"></div>
+  </section>
+
+<style>
+.probs{display:flex;flex-direction:column;gap:24px}
+.ph{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between;margin:0 0 12px}
+.ph h2{margin:0;font-size:24px;line-height:1.2}
+.prob{position:relative;background:var(--card);border-radius:22px;padding:14px;box-shadow:0 1px 0 var(--line),0 10px 24px -18px rgba(0,0,0,.35)}
+.prob .in{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;border-radius:14px;padding:18px;background:var(--t);border:1px solid color-mix(in srgb,var(--p) 22%,transparent)}
+.prob h3{margin:0 0 8px;font-size:18px;line-height:1.35}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tag{font-size:13px;border-radius:999px;padding:1px 10px;background:var(--card);white-space:nowrap}
+.tag.open{color:#c2410c}.tag.wip{color:#1d4ed8}.tag.done{color:#15803d}
+dl{margin:0;display:grid;gap:8px}
+dt{font-size:13px;font-weight:600;color:var(--soft)}
+dd{margin:0;font-size:15px}
+.files{font-size:13px;color:var(--soft);margin-top:10px;overflow-wrap:anywhere}
+.files code{background:var(--card);border-radius:6px;padding:1px 6px}
+.empty{padding:28px;border:1.5px dashed var(--line);border-radius:22px;color:var(--soft);text-align:center;background:var(--card)}
+</style>
+  <section aria-label="ปัญหาและ wireframe">
+    <div class="ph"><h2 id="ftitle"></h2><p class="sample" id="built"></p></div>
+    <div class="probs" id="probs"></div>
+  </section>
+</main>
+
+<style>
+.wf{align-self:start;background:var(--card);border-radius:12px;padding:10px;border:1px solid var(--line);font-size:12px;color:var(--soft)}
+.wf .cap{font-size:13px;margin:0 0 8px;color:var(--soft)}
+.wf .scr{border:1px solid var(--line);border-radius:8px;padding:8px;display:grid;gap:6px;background:var(--wf2)}
+.w-bar{height:22px;border-radius:5px;background:var(--wf);display:flex;align-items:center;padding:0 8px;gap:6px}
+.w-row{display:flex;gap:6px}
+.w-in{flex:1;height:26px;border-radius:5px;border:1px solid var(--wf);background:var(--card);display:flex;align-items:center;padding:0 8px}
+.w-btn{height:26px;border-radius:5px;background:var(--wf);display:flex;align-items:center;padding:0 10px;white-space:nowrap}
+.w-tab{display:grid;gap:3px}
+.w-tr{display:grid;gap:4px;grid-template-columns:repeat(var(--c),minmax(0,1fr))}
+.w-tr span{height:16px;border-radius:3px;background:var(--wf);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:0 4px;line-height:16px;font-size:11px}
+.w-tr.h span{background:transparent;font-weight:600}
+.hot{outline:2px solid var(--orange);outline-offset:2px;position:relative}
+.hot::after{content:"!";position:absolute;right:-9px;top:-9px;width:16px;height:16px;border-radius:50%;background:var(--orange);color:#fff;font:700 11px/16px sans-serif;text-align:center}
+.wf iframe{display:block;width:100%;height:260px;border:0;border-radius:8px;background:#f4f4f2}
+.secs dd{white-space:pre-line}
+.foot{max-width:1320px;margin:0 auto 40px;padding:0 max(4vw,16px);color:var(--soft);font-size:14px}
+.foot code{background:var(--card);border-radius:6px;padding:1px 6px;overflow-wrap:anywhere}
+@media(max-width:900px){.board{grid-template-columns:minmax(0,1fr);gap:24px}#wires{display:none}.feats{flex-direction:row;overflow-x:auto;padding:12px 4px 8px;scroll-snap-type:x mandatory}.feat{flex:0 0 min(78%,300px);scroll-snap-align:start}}
+@media(max-width:600px){.prob .in{grid-template-columns:minmax(0,1fr)}.board{border-radius:20px}}
+</style>
+<p class="foot">อัปเดตข้อมูล: รัน <code>node scripts/build.mjs</code> แล้วรีเฟรชหน้านี้ · หน้านี้อ่านจากโฟลเดอร์ <code>features/&lt;feature&gt;/</code> ใน repo blueprint: การ์ดซ้ายมาจาก <code>feature.md</code> การ์ดขวามาจาก <code>problems/*.md</code> และกรอบหน้าจอมาจาก <code>wireframes/</code></p>
+
+<script src="data.js"></script>
+<script>
+{
+const T=[["--peach","--orange"],["--peri","--cobalt"],["--lilac","--violet"]];
+const SIDE={fe:"หน้าบ้าน",be:"หลังบ้าน",x:"ข้ามฝั่ง"};
+const ST={open:"เปิดอยู่",wip:"กำลังแก้",done:"แก้แล้ว"};
+const ORDER=["อาการ","สาเหตุ","วิธีแก้","วิธีป้องกัน"];
+const D=window.BLUEPRINT||{features:[]};
+const F=D.features;
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const featsEl=document.getElementById("feats"),probsEl=document.getElementById("probs"),titleEl=document.getElementById("ftitle"),wires=document.getElementById("wires"),board=document.getElementById("board"),q=document.getElementById("q");
+document.getElementById("built").textContent=D.builtAt?"สร้างข้อมูลเมื่อ "+new Date(D.builtAt).toLocaleString("th-TH"):"";
+let cur=F[0]?.id,side="all";
+const tint=i=>{const [t,p]=T[i%3];return `--t:var(${t});--p:var(${p})`};
+const text=p=>[p.title,...Object.values(p.sections),...p.files,...p.repos].join(" ").toLowerCase();
+const match=p=>{if(side!=="all"&&p.side!==side)return false;const s=q.value.trim().toLowerCase();return !s||text(p).includes(s)};
+const secs=p=>{const keys=[...ORDER.filter(k=>p.sections[k]),...Object.keys(p.sections).filter(k=>!ORDER.includes(k)&&p.sections[k])];return keys.map(k=>`<dt>${esc(k)}</dt><dd>${esc(p.sections[k])}</dd>`).join("")};
+const renderFeats=()=>{featsEl.innerHTML=F.map((f,i)=>{const n=f.problems.filter(match).length,open=f.problems.filter(p=>p.status!=="done").length;return `<button class="feat" data-id="${esc(f.id)}" aria-current="${f.id===cur}" style="${tint(i)}"><span class="pin"></span><div class="in"><h3>${esc(f.name)}</h3><div class="mod">${esc([f.module,f.repos.join(", ")].filter(Boolean).join(" · "))}</div><p>${esc(f.desc)}</p><div class="cnt"><span>${f.problems.length} ปัญหา</span><span>ยังไม่ปิด ${open}</span>${q.value||side!=="all"?`<span>ตรงเงื่อนไข ${n}</span>`:""}</div></div></button>`}).join("")};
+const renderProbs=()=>{if(!F.length){titleEl.textContent="ยังไม่มีข้อมูล";probsEl.innerHTML=`<div class="empty">ยังไม่มีข้อมูล ให้รัน <code>node scripts/build.mjs</code> แล้วรีเฟรช</div>`;return}
+ const i=F.findIndex(f=>f.id===cur),f=F[i];titleEl.textContent=`${f.name}: ปัญหาและหน้าจอ`;const list=f.problems.filter(match);
+ probsEl.innerHTML=list.length?list.map((p,j)=>`<article class="prob" style="${tint(i+j+1)}"><span class="pin"></span><div class="in"><div><div class="tags"><span class="tag">${SIDE[p.side]}</span><span class="tag ${esc(p.status)}">${ST[p.status]}</span>${p.date?`<span class="tag">${esc(p.date)}</span>`:""}</div><h3>${esc(p.title)}</h3><dl class="secs">${secs(p)}</dl>${p.files.length?`<div class="files">ไฟล์: ${p.files.map(x=>`<code>${esc(x)}</code>`).join(" ")}</div>`:""}<div class="files">ที่มา: <code>${esc(p.path)}</code></div></div>${p.wireframe?`<figure class="wf" style="margin:0"><p class="cap">Wireframe · กรอบส้มคือจุดที่เกิดปัญหา</p><iframe src="${esc(p.wireframe)}" title="wireframe ${esc(p.title)}" loading="lazy"></iframe></figure>`:`<div class="wf"><p class="cap">ไม่มี wireframe</p></div>`}</div></article>`).join(""):`<div class="empty">ไม่มีปัญหาที่ตรงเงื่อนไขใน ${esc(f.name)}</div>`;
+ requestAnimationFrame(draw)};
+const draw=()=>{if(innerWidth<=900){wires.innerHTML="";return}const b=board.getBoundingClientRect(),a=featsEl.querySelector('[aria-current="true"]');if(!a){wires.innerHTML="";return}const r=a.getBoundingClientRect(),x1=r.right-b.left,y1=r.top+r.height/2-b.top;
+ wires.innerHTML=[...probsEl.querySelectorAll(".prob")].map(el=>{const p=el.getBoundingClientRect(),x2=p.left-b.left,y2=p.top+40-b.top,mx=(x1+x2)/2;return `<path d="M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}"/>`}).join("")};
+const select=id=>{if(!F.some(f=>f.id===id))id=F[0]?.id;cur=id;renderFeats();renderProbs()};
+featsEl.addEventListener("click",e=>{const b=e.target.closest(".feat");if(!b)return;location.hash=b.dataset.id});
+document.querySelectorAll(".chip").forEach(c=>c.addEventListener("click",()=>{side=c.dataset.side;document.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed",x===c));renderFeats();renderProbs()}));
+q.addEventListener("input",()=>{renderFeats();renderProbs()});
+addEventListener("hashchange",()=>select(location.hash.slice(1)));
+const ro=new ResizeObserver(()=>draw());ro.observe(board);
+select(location.hash.slice(1));
+}
+</script>
+</body>
+</html>
