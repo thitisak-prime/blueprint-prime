@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prime Blueprint</title>
-<meta name="description" content="บอร์ดรวมปัญหาลูกค้าแยกตาม feature ของระบบ WMS: ฝั่งซ้ายเป็นการ์ด feature ฝั่งขวาเป็น spec ปัญหาแต่ละเรื่องพร้อม wireframe หน้าจอที่เกิดปัญหา มีเส้นประโยงจาก feature ไปยังปัญหา คล้ายกระดานโน้ตปักหมุด ค้นหาและกรองตามหน้าบ้าน หลังบ้าน หรือข้ามฝั่งได้ ใช้เป็นต้นแบบหน้าแสดงผลของ repo blueprint">
+<meta name="description" content="บอร์ดรวมปัญหาลูกค้าแยกตาม feature ของระบบ WMS: เมนูซ้ายสุดแสดงชื่อทุกเรื่องแยกตาม feature กดแล้วเลื่อนไปที่เรื่องนั้น ฝั่งซ้ายเป็นการ์ด feature ฝั่งขวาเป็น spec ปัญหาแต่ละเรื่องพร้อม wireframe หน้าจอที่เกิดปัญหา มีเส้นประโยงจาก feature ไปยังปัญหา คล้ายกระดานโน้ตปักหมุด ค้นหาและกรองตามหน้าบ้าน หลังบ้าน หรือข้ามฝั่งได้ ใช้เป็นต้นแบบหน้าแสดงผลของ repo blueprint">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -69,6 +69,38 @@ button,input{font:inherit;color:inherit}
 .cnt{display:flex;gap:8px;flex-wrap:wrap;font-size:13px}
 .cnt span{background:var(--card);border-radius:999px;padding:2px 10px;white-space:nowrap}
 </style>
+<style>
+.layout{max-width:1640px;margin:0 auto 32px;padding:0 max(2vw,12px);display:grid;grid-template-columns:270px minmax(0,1fr);gap:20px;align-items:start}
+.layout .board{max-width:none;margin:0}
+.side{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 10px 14px 14px;scrollbar-width:thin}
+.side summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600;padding:2px 4px 10px}
+.side summary::-webkit-details-marker{display:none}
+.side summary small{font-weight:400;color:var(--soft);font-size:13px}
+.side summary:focus-visible,.sg-h:focus-visible,.si:focus-visible{outline:2px solid var(--cobalt);outline-offset:2px;border-radius:8px}
+.sg{margin:0 0 10px}
+.sg-h{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 8px;border-radius:10px;font-size:14px;font-weight:600}
+.sg-h:hover{background:var(--wf2)}
+.sg-h[aria-current=true]{background:var(--wf2)}
+.sg-h span{font-weight:400;font-size:12px;color:var(--soft);background:var(--wf2);border-radius:999px;padding:0 8px}
+.sg ul{list-style:none;margin:2px 0 0;padding:0 0 0 8px;border-left:1px solid var(--line);margin-left:12px}
+.si{display:grid;grid-template-columns:10px minmax(0,1fr);gap:8px;align-items:baseline;padding:6px 8px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:14px;line-height:1.4}
+.si:hover{background:var(--wf2)}
+.si[aria-current=true]{background:color-mix(in srgb,var(--cobalt) 12%,transparent);font-weight:600}
+.si small{display:block;font-size:12px;color:var(--soft);font-weight:400}
+.dot{width:8px;height:8px;border-radius:50%;background:#c2410c;transform:translateY(-1px)}
+.dot.wip{background:#1d4ed8}.dot.done{background:#15803d}
+.side .none{font-size:13px;color:var(--soft);padding:6px 8px}
+.prob{scroll-margin-top:16px}
+.prob.sel{box-shadow:0 0 0 3px var(--p),0 14px 30px -16px rgba(0,0,0,.4)}
+@media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}.side{position:static;max-height:none}}
+</style>
+<div class="layout">
+<nav class="side" aria-label="เรื่องทั้งหมด">
+  <details id="sideBox" open>
+    <summary>เรื่องทั้งหมด <small id="sideCount"></small></summary>
+    <div id="sideList"></div>
+  </details>
+</nav>
 <main class="board" id="board">
   <svg id="wires" aria-hidden="true"></svg>
   <section aria-label="Features">
@@ -98,6 +130,7 @@ dd{margin:0;font-size:15px}
     <div class="probs" id="probs"></div>
   </section>
 </main>
+</div>
 
 <style>
 .wf{align-self:start;background:var(--card);border-radius:12px;padding:10px;border:1px solid var(--line);font-size:12px;color:var(--soft)}
@@ -134,22 +167,31 @@ const F=D.features;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const featsEl=document.getElementById("feats"),probsEl=document.getElementById("probs"),titleEl=document.getElementById("ftitle"),wires=document.getElementById("wires"),board=document.getElementById("board"),q=document.getElementById("q");
 document.getElementById("built").textContent=D.builtAt?"สร้างข้อมูลเมื่อ "+new Date(D.builtAt).toLocaleString("th-TH"):"";
-let cur=F[0]?.id,side="all";
+let cur=F[0]?.id,side="all",pick="";
+const sideList=document.getElementById("sideList"),sideCount=document.getElementById("sideCount");
+if(innerWidth<=900)document.getElementById("sideBox").open=false;
 const tint=i=>{const [t,p]=T[i%3];return `--t:var(${t});--p:var(${p})`};
 const text=p=>[p.title,...Object.values(p.sections),...p.files,...p.repos].join(" ").toLowerCase();
 const match=p=>{if(side!=="all"&&p.side!==side)return false;const s=q.value.trim().toLowerCase();return !s||text(p).includes(s)};
 const secs=p=>{const keys=[...ORDER.filter(k=>p.sections[k]),...Object.keys(p.sections).filter(k=>!ORDER.includes(k)&&p.sections[k])];return keys.map(k=>`<dt>${esc(k)}</dt><dd>${esc(p.sections[k])}</dd>`).join("")};
 const renderFeats=()=>{featsEl.innerHTML=F.map((f,i)=>{const n=f.problems.filter(match).length,open=f.problems.filter(p=>p.status!=="done").length;return `<button class="feat" data-id="${esc(f.id)}" aria-current="${f.id===cur}" style="${tint(i)}"><span class="pin"></span><div class="in"><h3>${esc(f.name)}</h3><div class="mod">${esc([f.module,f.repos.join(", ")].filter(Boolean).join(" · "))}</div><p>${esc(f.desc)}</p><div class="cnt"><span>${f.problems.length} ปัญหา</span><span>ยังไม่ปิด ${open}</span>${q.value||side!=="all"?`<span>ตรงเงื่อนไข ${n}</span>`:""}</div></div></button>`}).join("")};
+const renderSide=()=>{const filt=q.value.trim()||side!=="all";let total=0;
+ sideList.innerHTML=F.map(f=>{const list=f.problems.filter(match);total+=list.length;if(filt&&!list.length)return "";
+  return `<div class="sg"><button class="sg-h" data-id="${esc(f.id)}" aria-current="${f.id===cur}">${esc(f.name)}<span>${list.length}</span></button>${list.length?`<ul>${list.map(p=>`<li><a class="si" href="#${encodeURIComponent(f.id)}/${encodeURIComponent(p.id)}" aria-current="${f.id===cur&&p.id===pick}"><i class="dot ${esc(p.status)}"></i><span>${esc(p.title)}${p.date?`<small>${esc(p.date)} · ${SIDE[p.side]}</small>`:`<small>${SIDE[p.side]}</small>`}</span></a></li>`).join("")}</ul>`:`<div class="none">ยังไม่มีเรื่อง</div>`}</div>`}).join("")||`<div class="none">ไม่มีเรื่องที่ตรงเงื่อนไข</div>`;
+ sideCount.textContent=filt?`ตรง ${total}`:`${total} เรื่อง`};
 const renderProbs=()=>{if(!F.length){titleEl.textContent="ยังไม่มีข้อมูล";probsEl.innerHTML=`<div class="empty">ยังไม่มีข้อมูล ให้รัน <code>node scripts/build.mjs</code> แล้วรีเฟรช</div>`;return}
  const i=F.findIndex(f=>f.id===cur),f=F[i];titleEl.textContent=`${f.name}: ปัญหาและหน้าจอ`;const list=f.problems.filter(match);
- probsEl.innerHTML=list.length?list.map((p,j)=>`<article class="prob" style="${tint(i+j+1)}"><span class="pin"></span><div class="in"><div><div class="tags"><span class="tag">${SIDE[p.side]}</span><span class="tag ${esc(p.status)}">${ST[p.status]}</span>${p.date?`<span class="tag">${esc(p.date)}</span>`:""}</div><h3>${esc(p.title)}</h3><dl class="secs">${secs(p)}</dl>${p.files.length?`<div class="files">ไฟล์: ${p.files.map(x=>`<code>${esc(x)}</code>`).join(" ")}</div>`:""}<div class="files">ที่มา: <code>${esc(p.path)}</code></div></div>${p.wireframe?`<figure class="wf" style="margin:0"><p class="cap">Wireframe · กรอบส้มคือจุดที่เกิดปัญหา</p><iframe src="${esc(p.wireframe)}" title="wireframe ${esc(p.title)}" loading="lazy"></iframe></figure>`:`<div class="wf"><p class="cap">ไม่มี wireframe</p></div>`}</div></article>`).join(""):`<div class="empty">ไม่มีปัญหาที่ตรงเงื่อนไขใน ${esc(f.name)}</div>`;
+ probsEl.innerHTML=list.length?list.map((p,j)=>`<article class="prob${p.id===pick?" sel":""}" id="p-${esc(f.id)}--${esc(p.id)}" style="${tint(i+j+1)}"><span class="pin"></span><div class="in"><div><div class="tags"><span class="tag">${SIDE[p.side]}</span><span class="tag ${esc(p.status)}">${ST[p.status]}</span>${p.date?`<span class="tag">${esc(p.date)}</span>`:""}</div><h3>${esc(p.title)}</h3><dl class="secs">${secs(p)}</dl>${p.files.length?`<div class="files">ไฟล์: ${p.files.map(x=>`<code>${esc(x)}</code>`).join(" ")}</div>`:""}<div class="files">ที่มา: <code>${esc(p.path)}</code></div></div>${p.wireframe?`<figure class="wf" style="margin:0"><p class="cap">Wireframe · กรอบส้มคือจุดที่เกิดปัญหา</p><iframe src="${esc(p.wireframe)}" title="wireframe ${esc(p.title)}" loading="lazy"></iframe></figure>`:`<div class="wf"><p class="cap">ไม่มี wireframe</p></div>`}</div></article>`).join(""):`<div class="empty">ไม่มีปัญหาที่ตรงเงื่อนไขใน ${esc(f.name)}</div>`;
  requestAnimationFrame(draw)};
 const draw=()=>{if(innerWidth<=900){wires.innerHTML="";return}const b=board.getBoundingClientRect(),a=featsEl.querySelector('[aria-current="true"]');if(!a){wires.innerHTML="";return}const r=a.getBoundingClientRect(),x1=r.right-b.left,y1=r.top+r.height/2-b.top;
  wires.innerHTML=[...probsEl.querySelectorAll(".prob")].map(el=>{const p=el.getBoundingClientRect(),x2=p.left-b.left,y2=p.top+40-b.top,mx=(x1+x2)/2;return `<path d="M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}"/>`}).join("")};
-const select=id=>{if(!F.some(f=>f.id===id))id=F[0]?.id;cur=id;renderFeats();renderProbs()};
+const render=()=>{renderSide();renderFeats();renderProbs()};
+const select=h=>{let [id,pid]=decodeURIComponent(h).split("/");if(!F.some(f=>f.id===id))id=F[0]?.id;cur=id;pick=pid||"";render();
+ if(pick){const el=document.getElementById(`p-${id}--${pick}`);if(el){el.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});if(innerWidth<=900)document.getElementById("sideBox").open=false}}};
 featsEl.addEventListener("click",e=>{const b=e.target.closest(".feat");if(!b)return;location.hash=b.dataset.id});
-document.querySelectorAll(".chip").forEach(c=>c.addEventListener("click",()=>{side=c.dataset.side;document.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed",x===c));renderFeats();renderProbs()}));
-q.addEventListener("input",()=>{renderFeats();renderProbs()});
+sideList.addEventListener("click",e=>{const b=e.target.closest(".sg-h");if(b)location.hash=b.dataset.id});
+document.querySelectorAll(".chip").forEach(c=>c.addEventListener("click",()=>{side=c.dataset.side;document.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed",x===c));render()}));
+q.addEventListener("input",render);
 addEventListener("hashchange",()=>select(location.hash.slice(1)));
 const ro=new ResizeObserver(()=>draw());ro.observe(board);
 select(location.hash.slice(1));
